@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Vales por Equipo - CENIS | Ismerely</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <link rel="stylesheet" href="estilos_cenis.css">
+</head>
+
+<body class="animar-entrada">
+    <div id="valesLoginView" class="flex items-center justify-center min-h-screen p-4">
+        <div class="tarjeta-cenis max-w-md w-full">
+            <div class="flex items-center gap-3 mb-4">
+                <img src="logo_ismerely.png" alt="Ismerely" class="logo-ismerely">
+                <div>
+                    <h2 class="text-xl font-bold m-0">Módulo de Vales CENIS</h2>
+                    <p class="text-xs text-slate-500 m-0">Acceso exclusivo por equipo autorizado</p>
+                </div>
+            </div>
+            <form id="valesLoginForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold">Correo electrónico</label>
+                    <input type="email" id="valesLoginEmail" required
+                        class="w-full border-2 border-pink-100 focus:border-[#e6007e] rounded-lg p-2.5 mt-1 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold">Contraseña</label>
+                    <input type="password" id="valesLoginPass" required
+                        class="w-full border-2 border-pink-100 focus:border-[#e6007e] rounded-lg p-2.5 mt-1 outline-none">
+                </div>
+                <button type="submit" class="btn-rosa w-full py-2.5 text-sm uppercase">Entrar a Vales</button>
+            </form>
+            <p id="valesLoginError" class="text-xs text-rose-600 font-bold mt-3 hidden"></p>
+        </div>
+    </div>
+
+    <div id="valesAppView" class="hidden">
+        <header class="header-cenis">
+            <div class="brand-box">
+                <img src="logo_ismerely.png" alt="Ismerely Mi Estilo de Vida" class="logo-ismerely">
+                <div>
+                    <h1 id="tituloPantallaEquipo" class="text-xl md:text-2xl font-bold m-0">Vales · Equipo</h1>
+                    <p id="subtituloPantallaEquipo" class="text-xs text-pink-100 m-0">Captura, validación y estado de
+                        vales</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span id="badgeUsuarioVales" class="bg-white/15 px-3 py-1.5 rounded-full font-semibold">Usuario:
+                    -</span>
+                <a id="btnLinkAdminVales" href="administador.html"
+                    class="hidden btn-rosa px-3 py-1.5 uppercase no-underline">Admin</a>
+                <button type="button" onclick="cerrarSesionVales()" class="btn-verde px-3 py-1.5 uppercase">Cerrar
+                    Sesión</button>
+            </div>
+        </header>
+
+        <div class="max-w-7xl mx-auto px-4 space-y-6 pb-12">
+            <div id="panelSelectorEquipoAdmin" class="hidden tarjeta-cenis">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-bold m-0">Pantalla de Equipos de Vales</h2>
+                        <p class="text-xs text-slate-500 m-0">Validación (Call Center y Experiencia) puede consultar y
+                            validar los 3 equipos.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        <button type="button" id="btnEq1"
+                            onclick="seleccionarEquipoActivo('Validación (Call Center y Experiencia)')"
+                            class="btn-rosa px-3.5 py-2 uppercase">1. Validación (CC y Exp.)</button>
+                        <button type="button" id="btnEq2" onclick="seleccionarEquipoActivo('Call Center')"
+                            class="btn-oscuro px-3.5 py-2 uppercase">2. Call Center</button>
+                        <button type="button" id="btnEq3" onclick="seleccionarEquipoActivo('Experiencia')"
+                            class="btn-oscuro px-3.5 py-2 uppercase">3. Experiencia</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="cardFormularioVale" class="tarjeta-cenis" style="border-left-color: var(--ismerely-verde);">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <div>
+                        <h2 id="tituloFormVale" class="text-lg font-bold m-0">Subir Nuevo Vale</h2>
+                        <p class="text-xs text-slate-500 m-0">Se asigna automáticamente un Folio Sistema consecutivo (1,
+                            2, 3...) para cruce en Administrador.</p>
+                    </div>
+                    <span id="pillFolioSiguiente"
+                        class="text-xs font-extrabold px-3 py-1 rounded-full bg-[#fff5fa] text-[#e6007e] border border-pink-200">Folio
+                        Sistema: #1</span>
+                </div>
+
+                <form id="formSubirValeEquipo" class="grid grid-cols-1 md:grid-cols-6 gap-3 text-xs">
+                    <div>
+                        <label class="block font-bold mb-1">Fecha</label>
+                        <input type="date" id="inpValeFecha" required
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Tipo de Solicitud</label>
+                        <input type="text" id="inpTipoSolicitud" placeholder="Ej. SALDO A FAVOR"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Entrega de Vale</label>
+                        <input type="text" id="inpEntregaVale" placeholder="CORREO ELECTRONICO (EMBAJADOR)"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">No. Vale</label>
+                        <input type="text" id="inpNoVale" placeholder="Ej. 209"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Código Vale</label>
+                        <input type="text" id="inpValeCodigo" placeholder="Ej. F-AC01-02 VALES_209" required
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Monto ($)</label>
+                        <input type="number" step="0.01" min="0" id="inpValeMonto" value="0" required
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold mb-1">ID Embajador</label>
+                        <input type="text" id="inpIdEmbajador"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block font-bold mb-1">Nombre del Embajador</label>
+                        <input type="text" id="inpValeEmbajador"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block font-bold mb-1">Correo Embajador (Confirmación)</label>
+                        <input type="text" id="inpValeCorreo" required
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Teléfono Solicita</label>
+                        <input type="text" id="inpTelefono"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+
+                    <div id="wrapAsuntoExperiencia" class="md:col-span-3">
+                        <label class="block font-bold mb-1 text-[#e6007e]">Asunto (Experiencia / Notificación)</label>
+                        <input type="text" id="inpAsunto"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Call Center Solicita</label>
+                        <input type="text" id="inpCcSolicita"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Call Center Atiende</label>
+                        <input type="text" id="inpCcAtiende"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Fecha Resolución</label>
+                        <input type="date" id="inpFechaResolucion"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold mb-1">Factura que se Aplica</label>
+                        <input type="text" id="inpFacturaAplica"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Factura en que se Usó</label>
+                        <input type="text" id="inpFacturaUso"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Comprobante</label>
+                        <input type="text" id="inpComprobante"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Folio Solicitud Vale</label>
+                        <input type="text" id="inpFolioSolicitud"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Banco Origen</label>
+                        <input type="text" id="inpBancoOrigen"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Banco Destino</label>
+                        <input type="text" id="inpBancoDestino"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold mb-1">Folio Movimiento</label>
+                        <input type="text" id="inpFolioMovimiento"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div class="md:col-span-3">
+                        <label class="block font-bold mb-1">Observaciones / Motivo</label>
+                        <input type="text" id="inpValeObs"
+                            class="w-full border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    </div>
+                    <div class="md:col-span-2 flex items-end">
+                        <button type="submit" id="btnGuardarValeEquipo"
+                            class="btn-verde w-full py-2.5 px-3 uppercase">Guardar Vale</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="tarjeta-cenis">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold m-0">Historial y Estado de Vales</h2>
+                        <p id="descHistorialArea" class="text-xs text-slate-500 m-0">Cargando...</p>
+                    </div>
+                    <button type="button" onclick="cargarHistorialArea()"
+                        class="btn-oscuro px-3 py-2 text-xs uppercase">Actualizar</button>
+                </div>
+
+                <div
+                    class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4 bg-[#fdf9fb] p-3 rounded-xl border border-pink-100 text-xs">
+                    <input type="text" id="buscadorVales" oninput="renderTablaValesFiltrada()"
+                        placeholder="Buscar por folio sistema, código, ID, embajador, factura o asunto..."
+                        class="md:col-span-2 border-2 border-pink-100 rounded-lg p-2 bg-white outline-none">
+                    <select id="filtroEstadoVales" onchange="renderTablaValesFiltrada()">
+                        <option value="ALL">Todos los estados</option>
+                        <option value="PENDIENTE_VALIDACION">Pendiente validación</option>
+                        <option value="VALIDADO_ENVIADO">Validado / Enviado</option>
+                    </select>
+                    <select id="filtroEquipoHistorial" onchange="renderTablaValesFiltrada()">
+                        <option value="ACTIVO">Vista del equipo activo</option>
+                        <option value="TODOS_3">Todos los 3 equipos (Validación/Admin)</option>
+                    </select>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="tabla-ismerely text-xs">
+                        <thead>
+                            <tr>
+                                <th>Folio Sis.</th>
+                                <th>Fecha</th>
+                                <th>Equipo</th>
+                                <th>Código / No. Vale</th>
+                                <th>Embajador</th>
+                                <th>Asunto</th>
+                                <th>Monto</th>
+                                <th>Correo</th>
+                                <th>Estado</th>
+                                <th class="text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaHistorialAreaBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DETALLE COMPLETO DEL VALE -->
+    <div id="modalDetalleVale" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+        <div class="tarjeta-cenis max-w-3xl w-full max-h-[90vh] overflow-y-auto animar-entrada">
+            <div class="flex justify-between items-center border-b border-pink-100 pb-3 mb-4">
+                <div>
+                    <h3 id="tituloModalDetalleVale" class="text-lg font-bold m-0">Detalle Completo del Vale</h3>
+                    <p id="subtituloModalDetalleVale" class="text-xs text-slate-500 m-0"></p>
+                </div>
+                <button type="button" onclick="document.getElementById('modalDetalleVale').classList.add('hidden')"
+                    class="btn-oscuro px-3 py-1 text-xs">✕ Cerrar</button>
+            </div>
+            <div id="cuerpoModalDetalleVale" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs"></div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="ui_cenis.js"></script>
+    <script>
+        if (EMAILJS_CONFIG.enabled && window.emailjs && EMAILJS_CONFIG.publicKey) {
+            emailjs.init(EMAILJS_CONFIG.publicKey);
+        }
+
+        window.normalizarAreaVale = window.normalizarAreaVale || function (raw) {
+            const s = String(raw || '').trim().toLowerCase();
+            if (s.includes('validaci') || (s.includes('call') && s.includes('exp'))) return 'Validación (Call Center y Experiencia)';
+            if (s.includes('experiencia')) return 'Experiencia';
+            if (s.includes('call')) return 'Call Center';
+            return 'Validación (Call Center y Experiencia)';
+        };
+
+        let usuarioVales = '';
+        let rolVales = '';
+        let equipoActivo = EQUIPOS_VALES.VALIDACION;
+        let guardandoVale = false;
+        let validandoId = null;
+        let valesCargadosArea = [];
+
+        const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const montoVal = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0; };
+        const esRolValidacionCruzada = () => [ROLES_CENIS.ADMINISTRADOR, ROLES_CENIS.COORDINADOR, ROLES_CENIS.VALES_VALIDACION].includes(rolVales);
+
+        function armarTextoConfirmacionValeLimpio(v) {
+            const raw = typeof construirCuerpoConfirmacionValeEmbajador === 'function'
+                ? construirCuerpoConfirmacionValeEmbajador(v)
+                : '';
+            if (raw) {
+                return raw
+                    .split('\n')
+                    .filter(linea => !/^\s*asunto\s*:/i.test(linea))
+                    .join('\n')
+                    .replace(/\n{3,}/g, '\n\n')
+                    .trim();
+            }
+            const montoTxt = `$${montoVal(v.monto).toFixed(2)} MXN`;
+            const refTxt = v.folio_sistema ? ` (Folio Sistema #${v.folio_sistema})` : '';
+            return [
+                'Estimado/a cliente,',
+                '',
+                `Le escribo para notificarle que su vale${refTxt}, generado por un valor de ${montoTxt} ya se encuentra disponible. Por razones de seguridad, no es posible enviarlo por este medio.`,
+                '',
+                'Sin embargo, ya puede visualizarlo en su oficina virtual (Netzen), específicamente en el apartado de estatus de bonificaciones, y utilizarlo para sus ventas.',
+                '',
+                'Si tiene alguna duda sobre la ubicación del vale, puede comunicarse al área de Atención al Cliente a través de WhatsApp al +52 462 253 0258.',
+                '',
+                'Lamentamos los inconvenientes que esto pueda ocasionar. Valoramos mucho su preferencia y seguimos trabajando para ofrecerle la mejor experiencia con Ismerely.',
+                '',
+                'Le deseo un excelente día.',
+                '',
+                'Atentamente,',
+                'ADMINISTRADOR ISMERELY'
+            ].join('\n');
+        }
+
+        function coincideEquipoVale(areaRegistro, objetivo) {
+            const reg = String(areaRegistro || '').trim().toLowerCase();
+            const obj = String(objetivo || '').trim().toLowerCase();
+            if (reg === obj) return true;
+            if (obj === 'call center' && (reg.includes('call center') || reg.includes('validación'))) return true;
+            if (obj === 'experiencia' && (reg.includes('experiencia') || reg.includes('validación'))) return true;
+            return false;
+        }
+
+        function aplicarEstiloBotonesEquipo() {
+            const mapa = {
+                [EQUIPOS_VALES.VALIDACION]: 'btnEq1',
+                [EQUIPOS_VALES.CALL_CENTER]: 'btnEq2',
+                [EQUIPOS_VALES.EXPERIENCIA]: 'btnEq3'
+            };
+            Object.entries(mapa).forEach(([eq, idBtn]) => {
+                const b = document.getElementById(idBtn);
+                if (b) b.className = (eq === equipoActivo ? 'btn-rosa' : 'btn-oscuro') + ' px-3.5 py-2 uppercase';
+            });
+        }
+
+        async function actualizarIndicadorFolio() {
+            const nextFolio = await obtenerSiguienteFolioSistemaVale();
+            const el = document.getElementById('pillFolioSiguiente');
+            if (el) el.innerText = `Folio Sistema: #${nextFolio}`;
+        }
+
+        async function seleccionarEquipoActivo(area) {
+            equipoActivo = normalizarAreaVale(area);
+            aplicarEstiloBotonesEquipo();
+
+            document.getElementById('tituloPantallaEquipo').innerText = `Vales · ${equipoActivo}`;
+            document.getElementById('tituloFormVale').innerText = `Subir Nuevo Vale · ${equipoActivo}`;
+
+            const esSoloValidador = rolVales === ROLES_CENIS.VALES_VALIDACION;
+            document.getElementById('cardFormularioVale').classList.toggle('hidden', esSoloValidador);
+
+            const selEqHist = document.getElementById('filtroEquipoHistorial');
+            if (selEqHist && esRolValidacionCruzada()) {
+                selEqHist.value = 'TODOS_3';
+                if (selEqHist._syncUI) selEqHist._syncUI();
+            }
+
+            await actualizarIndicadorFolio();
+            await cargarHistorialArea();
+        }
+
+        async function iniciarSesionVales(email) {
+            const acceso = await obtenerEstadoAccesoUsuario(email);
+            const errEl = document.getElementById('valesLoginError');
+            if (!acceso.permitido || !puedeAccederPagina(acceso.rol, 'vales')) {
+                await supabaseClient.auth.signOut();
+                if (errEl) { errEl.innerText = acceso.motivo || 'Sin permiso.'; errEl.classList.remove('hidden'); }
+                return;
+            }
+            if (errEl) errEl.classList.add('hidden');
+            usuarioVales = acceso.email;
+            rolVales = acceso.rol;
+            document.getElementById('badgeUsuarioVales').innerText = `${acceso.email} · ${acceso.rol}`;
+            if (acceso.rol === ROLES_CENIS.ADMINISTRADOR) document.getElementById('btnLinkAdminVales')?.classList.remove('hidden');
+            document.getElementById('valesLoginView').classList.add('hidden');
+            document.getElementById('valesAppView').classList.remove('hidden');
+            document.getElementById('inpValeFecha').value = new Date().toISOString().split('T')[0];
+
+            if (esRolValidacionCruzada()) {
+                document.getElementById('panelSelectorEquipoAdmin').classList.remove('hidden');
+                await seleccionarEquipoActivo(EQUIPOS_VALES.VALIDACION);
+            } else {
+                document.getElementById('panelSelectorEquipoAdmin').classList.add('hidden');
+                await seleccionarEquipoActivo(AREAS_VALES_POR_ROL[rolVales] || EQUIPOS_VALES.CALL_CENTER);
+            }
+        }
+
+        supabaseClient.auth.getSession().then(({ data: { session } }) => {
+            if (session?.user?.email) iniciarSesionVales(session.user.email);
+        });
+
+        document.getElementById('valesLoginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const { data, error } = await supabaseClient.auth.signInWithPassword({
+                email: document.getElementById('valesLoginEmail').value.trim(),
+                password: document.getElementById('valesLoginPass').value
+            });
+            if (error) {
+                const errEl = document.getElementById('valesLoginError');
+                errEl.innerText = 'Error al iniciar sesión: ' + error.message;
+                errEl.classList.remove('hidden');
+            } else await iniciarSesionVales(data.user.email);
+        });
+
+        async function cerrarSesionVales() {
+            await supabaseClient.auth.signOut();
+            location.reload();
+        }
+
+        document.getElementById('formSubirValeEquipo').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (guardandoVale || rolVales === ROLES_CENIS.VALES_VALIDACION) return;
+            const codigo = document.getElementById('inpValeCodigo').value.trim();
+            const correo = document.getElementById('inpValeCorreo').value.trim();
+            if (!codigo || !correo) return alert('Completa el código del vale y el correo del embajador.');
+
+            guardandoVale = true;
+            const btn = document.getElementById('btnGuardarValeEquipo');
+            if (btn) { btn.disabled = true; btn.innerText = 'Guardando...'; }
+
+            try {
+                const folioSistema = await obtenerSiguienteFolioSistemaVale();
+                const asuntoVal = document.getElementById('inpAsunto').value.trim()
+                    || (equipoActivo === EQUIPOS_VALES.EXPERIENCIA ? 'NOTIFICACIÓN DE VALE · EXPERIENCIA' : 'NOTIFICACIÓN DE VALE DISPONIBLE - ISMERELY');
+
+                const payload = {
+                    folio_sistema: folioSistema,
+                    fecha: document.getElementById('inpValeFecha').value || new Date().toISOString().split('T')[0],
+                    fecha_registro_servidor: new Date().toISOString(),
+                    registrado_por: usuarioVales,
+                    area_origen: equipoActivo,
+                    tipo_solicitud: document.getElementById('inpTipoSolicitud').value.trim(),
+                    entrega_vale: document.getElementById('inpEntregaVale').value.trim(),
+                    no_vale: document.getElementById('inpNoVale').value.trim() || codigo,
+                    codigo_vale: codigo,
+                    id_embajador: document.getElementById('inpIdEmbajador').value.trim(),
+                    nombre_embajador: document.getElementById('inpValeEmbajador').value.trim(),
+                    correo_envio: correo,
+                    telefono_solicita: document.getElementById('inpTelefono').value.trim(),
+                    asunto: asuntoVal,
+                    call_center_solicita: document.getElementById('inpCcSolicita').value.trim(),
+                    call_center_atiende: document.getElementById('inpCcAtiende').value.trim(),
+                    fecha_resolucion: document.getElementById('inpFechaResolucion').value || null,
+                    factura_aplicada: document.getElementById('inpFacturaAplica').value.trim(),
+                    factura_usada: document.getElementById('inpFacturaUso').value.trim(),
+                    comprobante: document.getElementById('inpComprobante').value.trim(),
+                    folio_solicitud: document.getElementById('inpFolioSolicitud').value.trim(),
+                    banco_origen: document.getElementById('inpBancoOrigen').value.trim(),
+                    banco_destino: document.getElementById('inpBancoDestino').value.trim(),
+                    folio_movimiento: document.getElementById('inpFolioMovimiento').value.trim(),
+                    monto: montoVal(document.getElementById('inpValeMonto').value),
+                    observaciones: document.getElementById('inpValeObs').value.trim(),
+                    estatus: 'PENDIENTE_VALIDACION',
+                    notificado: false
+                };
+
+                const { error } = await supabaseClient.from('cenis_vales').insert([payload]);
+                if (error) return alert('Error al guardar el vale: ' + error.message);
+
+                alert(`Vale "${codigo}" guardado con Folio Sistema #${folioSistema}.`);
+                e.target.reset();
+                document.getElementById('inpValeFecha').value = new Date().toISOString().split('T')[0];
+                document.getElementById('inpValeMonto').value = '0';
+                await actualizarIndicadorFolio();
+                await cargarHistorialArea();
+            } finally {
+                guardandoVale = false;
+                if (btn) { btn.disabled = false; btn.innerText = 'Guardar Vale'; }
+            }
+        });
+
+        async function cargarHistorialArea() {
+            const tbody = document.getElementById('tablaHistorialAreaBody');
+            if (!tbody) return;
+            tbody.innerHTML = '<tr><td colspan="10" class="text-center text-slate-400 py-4">Consultando vales...</td></tr>';
+
+            const { data, error } = await supabaseClient.from('cenis_vales').select('*').order('fecha_registro_servidor', { ascending: false }).limit(300);
+            if (error) {
+                tbody.innerHTML = `<tr><td colspan="10" class="text-center text-rose-600 py-4">Error: ${esc(error.message)}</td></tr>`;
+                return;
+            }
+
+            valesCargadosArea = data || [];
+            document.getElementById('descHistorialArea').innerText = esRolValidacionCruzada()
+                ? 'Vista de Validación: puedes consultar todos los detalles y validar los 3 equipos.'
+                : `Mostrando vales asociados a "${equipoActivo}".`;
+            renderTablaValesFiltrada();
+        }
+
+        function renderTablaValesFiltrada() {
+            const tbody = document.getElementById('tablaHistorialAreaBody');
+            const texto = (document.getElementById('buscadorVales')?.value || '').trim().toLowerCase();
+            const estadoFiltro = document.getElementById('filtroEstadoVales')?.value || 'ALL';
+            const vistaEq = document.getElementById('filtroEquipoHistorial')?.value || 'ACTIVO';
+
+            const filtrados = valesCargadosArea.filter(v => {
+                const confirmado = Boolean(v.notificado) || v.estatus === 'VALIDADO_ENVIADO';
+                if (estadoFiltro === 'PENDIENTE_VALIDACION' && confirmado) return false;
+                if (estadoFiltro === 'VALIDADO_ENVIADO' && !confirmado) return false;
+                if (!esRolValidacionCruzada() || vistaEq === 'ACTIVO') {
+                    if (!coincideEquipoVale(v.area_origen, equipoActivo)) return false;
+                }
+                if (!texto) return true;
+                const bolsa = [
+                    v.folio_sistema, v.codigo_vale, v.no_vale, v.id_embajador, v.nombre_embajador,
+                    v.asunto, v.factura_aplicada, v.factura_usada, v.folio_solicitud, v.correo_envio, v.area_origen
+                ].filter(Boolean).join(' ').toLowerCase();
+                return bolsa.includes(texto);
+            });
+
+            if (!filtrados.length) {
+                tbody.innerHTML = '<tr><td colspan="10" class="text-center text-slate-400 py-4">Sin vales que coincidan con el filtro.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(v => {
+                const confirmado = Boolean(v.notificado) || v.estatus === 'VALIDADO_ENVIADO';
+                const badge = confirmado
+                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Validado / Enviado</span>'
+                    : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Pendiente validación</span>';
+
+                const puedeValidar = esRolValidacionCruzada();
+                const btnValidar = puedeValidar
+                    ? `<button type="button" onclick="validarYEnviarVale('${esc(v.id)}')" class="btn-verde px-2.5 py-1 text-[11px] uppercase">${confirmado ? 'Reenviar' : 'Validar'}</button>`
+                    : '';
+
+                return `
+                    <tr>
+                        <td class="font-black text-[#e6007e]">#${esc(v.folio_sistema ?? '-')}</td>
+                        <td class="whitespace-nowrap">${esc(v.fecha || '-')}</td>
+                        <td class="font-semibold">${esc(v.area_origen || '-')}</td>
+                        <td class="font-bold">${esc(v.codigo_vale || v.no_vale || '-')}</td>
+                        <td>${esc(v.nombre_embajador || v.id_embajador || '-')}</td>
+                        <td>${esc(v.asunto || '-')}</td>
+                        <td><span class="badge-monto">$${montoVal(v.monto).toFixed(2)}</span></td>
+                        <td>${esc(v.correo_envio || '-')}</td>
+                        <td>${badge}</td>
+                        <td class="text-right whitespace-nowrap space-x-1.5">
+                            <button type="button" onclick="verDetalleCompletoVale('${esc(v.id)}')" class="btn-oscuro px-2.5 py-1 text-[11px] uppercase">Ver detalle</button>
+                            ${btnValidar}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function verDetalleCompletoVale(id) {
+            const v = valesCargadosArea.find(x => String(x.id) === String(id));
+            if (!v) return alert('No se encontró el detalle del vale.');
+
+            document.getElementById('tituloModalDetalleVale').innerText =
+                `Vale ${v.codigo_vale || v.no_vale || '-'} · Folio Sistema #${v.folio_sistema ?? '-'}`;
+            document.getElementById('subtituloModalDetalleVale').innerText =
+                `Equipo: ${v.area_origen || '-'} · Registrado por: ${v.registrado_por || '-'}`;
+
+            const campos = [
+                ['Fecha', v.fecha],
+                ['Tipo de Solicitud', v.tipo_solicitud],
+                ['Entrega de Vale', v.entrega_vale],
+                ['No. Vale', v.no_vale],
+                ['Código Vale', v.codigo_vale],
+                ['Monto', `$${montoVal(v.monto).toFixed(2)}`],
+                ['ID Embajador', v.id_embajador],
+                ['Nombre Embajador', v.nombre_embajador],
+                ['Correo Envío', v.correo_envio],
+                ['Teléfono Solicita', v.telefono_solicita],
+                ['Asunto', v.asunto],
+                ['Call Center Solicita', v.call_center_solicita],
+                ['Call Center Atiende', v.call_center_atiende],
+                ['Fecha Resolución', v.fecha_resolucion],
+                ['Factura Aplicada', v.factura_aplicada],
+                ['Factura Usada', v.factura_usada],
+                ['Comprobante', v.comprobante],
+                ['Folio Solicitud Vale', v.folio_solicitud],
+                ['Banco Origen', v.banco_origen],
+                ['Banco Destino', v.banco_destino],
+                ['Folio Movimiento', v.folio_movimiento],
+                ['Estatus', v.notificado ? 'VALIDADO / ENVIADO' : (v.estatus || 'PENDIENTE')],
+                ['Notificado En', v.notificado_en ? new Date(v.notificado_en).toLocaleString('es-MX') : '—'],
+                ['Validado Por', v.notificado_por],
+                ['Observaciones', v.observaciones]
+            ];
+
+            document.getElementById('cuerpoModalDetalleVale').innerHTML = campos.map(([label, val]) => `
+                <div class="bg-[#fdf9fb] border border-pink-100 rounded-xl p-2.5">
+                    <p class="text-[10px] font-bold uppercase text-[#7a5c70] m-0">${esc(label)}</p>
+                    <p class="font-semibold text-[#2b1926] mt-0.5 mb-0 break-words">${esc(val || '—')}</p>
+                </div>
+            `).join('');
+
+            document.getElementById('modalDetalleVale').classList.remove('hidden');
+        }
+
+        async function validarYEnviarVale(id) {
+            if (validandoId || !esRolValidacionCruzada()) return;
+            const vale = valesCargadosArea.find(x => String(x.id) === String(id));
+            if (!vale) return;
+
+            const correos = String(vale.correo_envio || '').split(/[;,]+/).map(c => c.trim()).filter(Boolean);
+            if (!correos.length) return alert('Este vale no tiene correo de embajador registrado.');
+            const ok = await cenisConfirm(`¿Validar y enviar confirmación al embajador (${correos.join(', ')}) para el Folio #${vale.folio_sistema ?? ''}?`, 'Validar Vale');
+            if (!ok) return;
+
+            validandoId = id;
+            try {
+                const tipoPlantilla = obtenerPlantillaValePorArea(vale.area_origen);
+                const cfg = obtenerConfigPlantillaEmail(tipoPlantilla);
+                const cuerpo = armarTextoConfirmacionValeLimpio(vale);
+                const asunto = vale.asunto || cfg.asuntoDefault;
+
+                let enviado = false;
+                const errores = [];
+
+                if (EMAILJS_CONFIG.useSupabaseFunction && EMAILJS_CONFIG.supabaseEmailFunction) {
+                    const { data, error } = await supabaseClient.functions.invoke(EMAILJS_CONFIG.supabaseEmailFunction, {
+                        body: {
+                            tipoPlantilla,
+                            templateId: cfg.templateId,
+                            serviceId: cfg.serviceId,
+                            asunto,
+                            destinatarios: correos,
+                            nombre: vale.nombre_embajador || 'Embajador/a',
+                            periodo: `Folio #${vale.folio_sistema ?? ''} · ${vale.codigo_vale || vale.no_vale || ''}`,
+                            contenido: cuerpo
+                        }
+                    });
+                    if (!error && data && data.ok !== false) enviado = true;
+                    else errores.push('Edge Function: ' + (error?.message || data?.error || 'error'));
+                }
+
+                if (!enviado && EMAILJS_CONFIG.enabled && window.emailjs) {
+                    try {
+                        for (const dest of correos) {
+                            await emailjs.send(cfg.serviceId, cfg.templateId, {
+                                email: dest,
+                                to_email: dest,
+                                asunto,
+                                nombre: vale.nombre_embajador || 'Embajador/a',
+                                periodo: `Folio #${vale.folio_sistema ?? ''} · ${vale.codigo_vale || vale.no_vale || ''}`,
+                                pedidos: cuerpo
+                            });
+                        }
+                        enviado = true;
+                    } catch (e) {
+                        errores.push('EmailJS: ' + (e?.text || e?.message || 'error'));
+                    }
+                }
+
+                if (!enviado) {
+                    const abrir = await cenisConfirm(`No se pudo enviar automáticamente (${errores.join(' | ')}).\n¿Abrir correo manual y validar?`, 'Envío Manual');
+                    if (!abrir) return;
+                    window.location.href = `mailto:${encodeURIComponent(correos.join(','))}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+                }
+
+                const { error: updErr } = await supabaseClient
+                    .from('cenis_vales')
+                    .update({
+                        notificado: true,
+                        notificado_en: new Date().toISOString(),
+                        notificado_por: usuarioVales,
+                        estatus: 'VALIDADO_ENVIADO'
+                    })
+                    .eq('id', vale.id);
+
+                if (updErr) return alert('Falló actualizar estado: ' + updErr.message);
+                alert('Vale validado y confirmación enviada al embajador.');
+                await cargarHistorialArea();
+            } finally {
+                validandoId = null;
+            }
+        }
+    </script>
+</body>
+
+</html>
